@@ -1,13 +1,13 @@
 {
   "type": "module",
   "name": "validate-proj-convention",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "packageManager": "pnpm@11.5.3",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node test.js",
+    "test": "node test.js && node test-cross.js",
     "prepare": "husky"
   },
   "devDependencies": {
