@@ -5,7 +5,7 @@
 - **Namespace**: `proj:`
 - **Schema URL**: <https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v1.0/schema.json>
 - **Spec URL**: <https://github.com/zarr-conventions/proj/blob/v1.0/README.md>
-- **Extension Maturity Classification**: Pilot
+- **Extension Maturity Classification**: Candidate
 - **Owner**: @emmanuelmathot, @maxrjones
 
 
