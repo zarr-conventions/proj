@@ -88,7 +88,7 @@
         },
         "proj:wkt2": {
           "type": "string",
-          "description": "WKT2 (ISO 19162:2019) CRS representation"
+          "description": "WKT2 (ISO 19162) CRS representation"
         },
         "proj:projjson": {
           "$ref": "https://proj.org/schemas/v0.7/projjson.schema.json",
