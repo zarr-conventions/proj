@@ -59,6 +59,8 @@ The convention must be registered in `zarr_conventions`:
 }
 ```
 
+The `uuid` and the `schema_url` are required in the Convention Metadata Object. The `uuid` identifies the convention and is the same for all versions. The `schema_url` identifies the version. The other fields are optional. A reader recognizes the convention by the `uuid` and gets the version from the `schema_url`.
+
 ## Applicable To
 
 This convention can be used with these parts of the Zarr hierarchy:
