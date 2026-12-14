@@ -118,7 +118,9 @@ WKT2 (ISO 19162) CRS representation
 * **Type**: `string`
 * **Required**: No
 
-The CRS of the data, as a WKT2 string. The two revisions of WKT2 are permitted: ISO 19162:2019 ([OGC 18-010r11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf)) and ISO 19162:2015 ([OGC 12-063r5](http://docs.opengeospatial.org/is/12-063r5/12-063r5.html)).
+The CRS of the data, as a WKT2 string conforming to ISO 19162:2019 ([OGC 18-010r11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf)) or ISO 19162:2015 ([OGC 12-063r5](https://docs.ogc.org/is/12-063r5/12-063r5.html)).
+
+Writers SHOULD use ISO 19162:2019. Readers SHOULD accept both revisions. A WKT1 string MUST NOT be used.
 
 This field SHOULD be omitted in the following cases:
 
@@ -165,10 +167,29 @@ guidance promotes interoperability across different software environments.
 - Readers are not required to validate consistency across representations. Writers bear responsibility
   for providing equivalent alternatives, following the principle established by the CF Conventions:
   _"the onus is on data producers to ensure that their property values are consistent"_.
-- The `proj` convention identifies the CRS. It does not give the order of the coordinates in other properties. The [`spatial` convention](https://github.com/zarr-conventions/spatial) defines `x` as the easting or the longitude and `y` as the northing or the latitude, whatever the order in which the CRS definition lists its axes.
 - If a discrepancy between representations is detected, the `proj:wkt2` representation takes precedence. This indicates a data quality issue on the
   writer's side. Readers SHOULD 
   surface the inconsistency and advise users to report it to the data provider.
+
+## Axis order
+
+Other conventions use coordinates with the names `x` and `y` together with the CRS of this convention, for example `spatial:transform` and `spatial:bbox` of the [`spatial` convention](https://github.com/zarr-conventions/spatial). The relation between `x`, `y` and the axes of the CRS is the traditional GIS order:
+
+- When the first axis of the CRS is a latitude or a northing and the second axis is a longitude or an easting, `x` is the second axis and `y` is the first axis.
+- In all other cases, `x` is the first axis and `y` is the second axis, in the order in which the CRS definition lists them.
+
+The direction and the unit of each axis are those of the CRS definition.
+
+This is the mapping that GDAL applies with `OAMS_TRADITIONAL_GIS_ORDER` ([GDAL RFC 73](https://gdal.org/en/stable/development/rfc/rfc73_proj6_wkt2_srsbarn.html)) and that PROJ applies with `proj_normalize_for_visualization` (pyproj `always_xy=True`).
+
+| CRS | Axes in the CRS definition | `x` | `y` |
+| --- | --- | --- | --- |
+| `EPSG:4326` | latitude, longitude | longitude | latitude |
+| `EPSG:32633` | easting, northing | easting | northing |
+| `EPSG:3035` | northing, easting | easting | northing |
+| `EPSG:32661` | northing, easting (polar) | easting | northing |
+| `EPSG:3413` | easting, northing (polar) | easting | northing |
+| `EPSG:2065` | southing, westing | southing | westing |
 
 ## Examples
 
