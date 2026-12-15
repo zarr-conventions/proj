@@ -146,21 +146,24 @@ This field SHOULD be omitted in the following cases:
 
 This convention is identified by its permanent UUID (`f17cb550-5864-4468-aeb7-f3180cfb622f`). The UUID MUST NOT change across versions.
 
-From `v1.0`, the convention follows [Semantic Versioning](https://semver.org/). The version is the tag in the `schema_url` (for example, `v1.0`), which is required. The `spec_url` is optional; when it is present, its tag MUST agree with the tag in the `schema_url`. The convention does not define a separate `version` attribute. The `v0.x` versions were pre-stable. Semantic Versioning means:
+From v1.0, the convention follows the compatibility rules of [Semantic Versioning](https://semver.org/), using only a major and a minor number.
+The version is the tag in the `schema_url` (for example, `v1.0`), which is required. The `spec_url` is optional; when it is present, its tag MUST agree with the tag in the `schema_url`. The convention does not define a separate `version` attribute. The `v0.x` versions were pre-stable. This means:
 
 - A minor version (for example, `v1.0` to `v1.1`) only adds optional properties, or permitted values for existing properties. Data that is valid for `v1.0` stays valid, with the same meaning, for each later `v1.x` version.
-- Forward compatibility is not guaranteed: `v1.1` data may not validate against the `v1.0` schema.
+- Attribute names that start with `proj:` are reserved for this convention. Writers MUST NOT use a `proj:` name that this convention does not define, so that a later minor version can define it.
+- Forward compatibility is not guaranteed: `v1.1` does not validate against the `v1.0` schema, and a reader written for `v1.0` may not understand a property or value that `v1.1` adds.
 - A change that makes valid data invalid, or that changes its meaning, needs a new major version.
 - A tag is never moved. There is no patch number, so a correction to the text that changes no requirement is published as a new minor version.
 
-The schema of each `v1.x` version accepts the `schema_url` and `spec_url` of any `v1.x` tag, so that data stays valid against the schema of each later minor version.
+The schema of each `v1.x` version accepts the `schema_url` and `spec_url` of that version and of each earlier `v1.x` version. It does not accept the URLs of a later version, of `v0.x`, or of another major version.
 
 ### Compatibility Guarantees
 
 Per the Zarr Conventions Framework, this convention is safely ignorable: it changes only how data is *interpreted*, never how it is encoded or stored.
 
-- An implementation that does not recognize this convention (by UUID or schema URL), or that encounters a newer version of it, MUST still be able to read the underlying Zarr arrays correctly.
+- An implementation that does not recognize this convention (by its UUID), or that encounters a newer version of it, MUST still be able to read the underlying Zarr arrays correctly.
 - Implementations SHOULD gracefully handle unknown optional fields rather than failing, so that additive changes do not break existing readers.
+- Readers that find unrecognized values under the `proj:` prefix SHOULD treat that property as unreadable and report it, rather than guessing a meaning.
 
 ## Recommendations
 
@@ -388,13 +391,6 @@ Array-level overrides provide necessary flexibility for real-world use cases:
 3. **Specialized processing**: Some arrays may require different CRS representations (e.g., using WKT2 instead of EPSG code)
 
 Without override capability, users would be forced to create separate groups for each CRS variation, leading to unnecessarily fragmented hierarchies.
-
-### Compatibility Guarantees
-
-Per the Zarr Conventions Framework, this convention is safely ignorable: it changes only how data is *interpreted*, never how it is encoded or stored.
-
-- An implementation that does not recognize this convention (by UUID or schema URL), or that encounters a newer version of it, MUST still be able to read the underlying Zarr arrays correctly.
-- Implementations SHOULD gracefully handle unknown optional fields rather than failing, so that additive changes do not break existing readers.
 
 ## Acknowledgements
 
