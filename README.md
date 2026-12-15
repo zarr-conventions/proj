@@ -142,6 +142,26 @@ This field SHOULD be omitted in the following cases:
 - The data does not have a CRS, such as in the case of non-rectified imagery with Ground Control Points.
 - A CRS exists, but there is no valid PROJJSON for it.
 
+## Versioning and Compatibility
+
+This convention is identified by its permanent UUID (`f17cb550-5864-4468-aeb7-f3180cfb622f`). The UUID MUST NOT change across versions.
+
+From `v1.0`, the convention follows [Semantic Versioning](https://semver.org/). The version is the tag in the `schema_url` (for example, `v1.0`), which is required. The `spec_url` is optional; when it is present, its tag MUST agree with the tag in the `schema_url`. The convention does not define a separate `version` attribute. The `v0.x` versions were pre-stable. Semantic Versioning means:
+
+- A minor version (for example, `v1.0` to `v1.1`) only adds optional properties, or permitted values for existing properties. Data that is valid for `v1.0` stays valid, with the same meaning, for each later `v1.x` version.
+- Forward compatibility is not guaranteed: `v1.1` data may not validate against the `v1.0` schema.
+- A change that makes valid data invalid, or that changes its meaning, needs a new major version.
+- A tag is never moved. There is no patch number, so a correction to the text that changes no requirement is published as a new minor version.
+
+The schema of each `v1.x` version accepts the `schema_url` and `spec_url` of any `v1.x` tag, so that data stays valid against the schema of each later minor version.
+
+### Compatibility Guarantees
+
+Per the Zarr Conventions Framework, this convention is safely ignorable: it changes only how data is *interpreted*, never how it is encoded or stored.
+
+- An implementation that does not recognize this convention (by UUID or schema URL), or that encounters a newer version of it, MUST still be able to read the underlying Zarr arrays correctly.
+- Implementations SHOULD gracefully handle unknown optional fields rather than failing, so that additive changes do not break existing readers.
+
 ## Recommendations
 
 The `proj` convention allows one or more CRS representations to be present simultaneously. The following
@@ -368,16 +388,6 @@ Array-level overrides provide necessary flexibility for real-world use cases:
 3. **Specialized processing**: Some arrays may require different CRS representations (e.g., using WKT2 instead of EPSG code)
 
 Without override capability, users would be forced to create separate groups for each CRS variation, leading to unnecessarily fragmented hierarchies.
-
-## Versioning and Compatibility
-
-This convention is identified by its permanent UUID (`f17cb550-5864-4468-aeb7-f3180cfb622f`). The UUID MUST NOT change across versions; a different UUID denotes a different convention, not a new version.
-
-The convention is versioned in this repository and tagged according to its maturity in the [Zarr Conventions Framework](https://github.com/zarr-conventions/.github/blob/main/profile/README.md), following the proposed GeoZarr versioning policy ([geozarr-spec#139](https://github.com/zarr-developers/geozarr-spec/pull/139)). The current `v0.x` releases are pre-stable: **breaking changes should be expected until the first stable release, `v1`.** We anticipate releasing `v1` before the end of 2026.
-
-A specific version is expressed by the tag in this convention's `schema_url` and `spec_url` (for example, `v0.1`); the convention does not define a separate `version` attribute. From `v1.0`, the versions follow [Semantic Versioning](https://semver.org/): data that is valid for `v1.0` stays valid, with the same meaning, for each later `v1.x` version. A change that does not keep this needs a new major version.
-
-There is no stable alternative for describing coordinate reference system information in Zarr, so we encourage you to try this convention now; early adoption and implementation feedback are what move it toward a stable `v1`.
 
 ### Compatibility Guarantees
 
