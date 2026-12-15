@@ -39,7 +39,7 @@ The `proj` convention follows a simple group-to-array inheritance model:
 ### Inheritance Rules
 
 1. **Group-level definition** (recommended): When `proj` convention is defined at the group level, it applies to all arrays that are direct children of that group. It does not apply to groups or arrays deeper in the hierarchy (e.g., grandchildren).
-2. **Array-level override**: An array can override the group's `proj` convention with its own CRS definition.
+2. **Array-level override**: An array can override the group's `proj` convention with its own CRS definition. The three properties `proj:code`, `proj:wkt2` and `proj:projjson` are one CRS definition: if an array has one or more of them, none of these properties of its parent group applies to the array.
 
 ## Convention Registration
 
@@ -118,7 +118,9 @@ WKT2 (ISO 19162) CRS representation
 * **Type**: `string`
 * **Required**: No
 
-The CRS of the data, as a [WKT2](http://docs.opengeospatial.org/is/12-063r5/12-063r5.html) string.
+The CRS of the data, as a WKT2 string conforming to ISO 19162:2019 ([OGC 18-010r11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf)) or ISO 19162:2015 ([OGC 12-063r5](https://docs.ogc.org/is/12-063r5/12-063r5.html)).
+
+Writers SHOULD use ISO 19162:2019. Readers SHOULD accept both revisions. A WKT1 string MUST NOT be used.
 
 This field SHOULD be omitted in the following cases:
 
@@ -168,6 +170,26 @@ guidance promotes interoperability across different software environments.
 - If a discrepancy between representations is detected, the `proj:wkt2` representation takes precedence. This indicates a data quality issue on the
   writer's side. Readers SHOULD 
   surface the inconsistency and advise users to report it to the data provider.
+
+## Axis order
+
+Other conventions use coordinates with the names `x` and `y` together with the CRS of this convention, for example `spatial:transform` and `spatial:bbox` of the [`spatial` convention](https://github.com/zarr-conventions/spatial). The relation between `x`, `y` and the axes of the CRS is the traditional GIS order:
+
+- When the first axis of the CRS is a latitude or a northing and the second axis is a longitude or an easting, `x` is the second axis and `y` is the first axis.
+- In all other cases, `x` is the first axis and `y` is the second axis, in the order in which the CRS definition lists them.
+
+The direction and the unit of each axis are those of the CRS definition.
+
+This is the mapping that GDAL applies with `OAMS_TRADITIONAL_GIS_ORDER` ([GDAL RFC 73](https://gdal.org/en/stable/development/rfc/rfc73_proj6_wkt2_srsbarn.html)) and that PROJ applies with `proj_normalize_for_visualization` (pyproj `always_xy=True`).
+
+| CRS | Axes in the CRS definition | `x` | `y` |
+| --- | --- | --- | --- |
+| `EPSG:4326` | latitude, longitude | longitude | latitude |
+| `EPSG:32633` | easting, northing | easting | northing |
+| `EPSG:3035` | northing, easting | easting | northing |
+| `EPSG:32661` | northing, easting (polar) | easting | northing |
+| `EPSG:3413` | easting, northing (polar) | easting | northing |
+| `EPSG:2065` | southing, westing | southing | westing |
 
 ## Examples
 
@@ -224,7 +246,7 @@ See the following examples for different CRS specifications:
 
 ### Composability with Multiscales and Spatial
 
-The `proj` convention can be composed with both `multiscales` and `spatial` conventions. The CRS is typically defined once at the group level, while spatial coordinate properties vary per resolution level.
+The `proj` convention can be composed with both `multiscales` and `spatial` conventions. When the resolution levels are arrays, the CRS is defined once at the group level, while spatial coordinate properties vary per resolution level. When the resolution levels are groups, each level group declares `proj` again for its own arrays (see [Inheritance Model](#inheritance-model)).
 
 **Important:** When `spatial:transform` is present at a resolution level, it represents the **complete affine transformation** for that level. The multiscales `scale` and `translation` properties are used for **array resampling relationships** between levels, not for geospatial coordinate transformations. `spatial:transform` should be treated as the authoritative geospatial transformation, independent of the multiscales resampling parameters.
 
@@ -280,14 +302,14 @@ Example:
   },
   "proj:code": "EPSG:32633",
   "spatial:dimensions": ["Y", "X"],
-  "spatial:bbox": [500000.0, 4900000.0, 600000.0, 5000000.0]
+  "spatial:bbox": [500000.0, 4988000.0, 512000.0, 5000000.0]
 }
 ```
 
 In this example:
 
-- The group-level `proj:code` defines the CRS for all resolution levels
-- The group-level `spatial:dimensions` and `spatial:bbox` apply to all resolution levels
+- The group-level `proj:code`, `spatial:dimensions` and `spatial:bbox` apply to the arrays that are direct children of this group. When the layout assets are arrays, these are the resolution levels
+- When the layout assets are groups, the arrays are not direct children of this group. Each of these groups then declares `proj` and `spatial` again for its own arrays
 - Each layout item has its own `spatial:shape` and `spatial:transform` specific to that resolution
 - The multiscales convention defines the relative transformations between levels via the `transform` object
 - This separation keeps CRS information (`proj`) independent from spatial coordinate information (`spatial`)
@@ -353,7 +375,7 @@ This convention is identified by its permanent UUID (`f17cb550-5864-4468-aeb7-f3
 
 The convention is versioned in this repository and tagged according to its maturity in the [Zarr Conventions Framework](https://github.com/zarr-conventions/.github/blob/main/profile/README.md), following the proposed GeoZarr versioning policy ([geozarr-spec#139](https://github.com/zarr-developers/geozarr-spec/pull/139)). The current `v0.x` releases are pre-stable: **breaking changes should be expected until the first stable release, `v1`.** We anticipate releasing `v1` before the end of 2026.
 
-A specific version is expressed by the tag in this convention's `schema_url` and `spec_url` (for example, `v0.1`); the convention does not define a separate `version` attribute. Whether versions after `v1` follow Semantic Versioning, integer versions, or another scheme is deferred (see [geozarr-spec#102](https://github.com/zarr-developers/geozarr-spec/issues/102) and [zarr-conventions-spec#29](https://github.com/zarr-conventions/zarr-conventions-spec/issues/29)) and is not prescribed here.
+A specific version is expressed by the tag in this convention's `schema_url` and `spec_url` (for example, `v0.1`); the convention does not define a separate `version` attribute. From `v1.0`, the versions follow [Semantic Versioning](https://semver.org/): data that is valid for `v1.0` stays valid, with the same meaning, for each later `v1.x` version. A change that does not keep this needs a new major version.
 
 There is no stable alternative for describing coordinate reference system information in Zarr, so we encourage you to try this convention now; early adoption and implementation feedback are what move it toward a stable `v1`.
 
