@@ -59,6 +59,8 @@ The convention must be registered in `zarr_conventions`:
 }
 ```
 
+The [Zarr Conventions Specification](https://github.com/zarr-conventions/zarr-conventions-spec) defines the Convention Metadata Object and how a reader identifies the convention.
+
 ## Applicable To
 
 This convention can be used with these parts of the Zarr hierarchy:
