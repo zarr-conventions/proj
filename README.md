@@ -23,7 +23,10 @@ This convention focuses solely on CRS definitions. For spatial coordinate inform
     - [EPSG:26711](examples/epsg26711.json)
     - [EPSG:3857](examples/epsg3857.json)
     - [wkt2](examples/wkt2.json)
+    - [PROJJSON](examples/projjson.json)
     - [composition with multiscales](examples/multiscales.json)
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/info/bcp14) ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all capitals, as shown here.
 
 ## Motivation
 
@@ -43,7 +46,7 @@ The `proj` convention follows a simple group-to-array inheritance model:
 
 ## Convention Registration
 
-The convention must be registered in `zarr_conventions`:
+The convention MUST be registered in `zarr_conventions`:
 
 ```json
 {
@@ -85,7 +88,7 @@ All properties use the `proj:` namespace prefix and are placed at the root `attr
 
 ### Field Details
 
-Additional properties are allowed.
+Additional properties are allowed, except names that start with `proj:` and that this convention does not define (see [Versioning and Compatibility](#versioning-and-compatibility)).
 
 #### proj:code
 
@@ -108,10 +111,7 @@ codes that software is likely to support, are listed in the following table.
 | Open Geospatial Consortium (OGC)        | <http://www.opengis.net/def/crs/OGC>                       |
 | ESRI                                    | <https://spatialreference.org/ref/esri/>                   |
 
-The `proj:code` field SHOULD be omitted in the following cases:
-
-- The data does not have a CRS, such as in the case of non-rectified imagery with Ground Control Points.
-- A CRS exists, but there is no valid CRS identifier for it. In this case, the CRS should be provided in `proj:wkt2` and/or `proj:projjson`.
+This field SHOULD be omitted when there is no valid CRS identifier for the CRS. In this case, the CRS is provided in `proj:wkt2` and/or `proj:projjson`.
 
 #### proj:wkt2
 
@@ -119,15 +119,13 @@ WKT2 (ISO 19162) CRS representation
 
 * **Type**: `string`
 * **Required**: Conditional (see [Properties](#properties))
+* **Pattern**: `^\s*[A-Za-z]*[Cc][Rr][Ss]\s*[\[(]`
 
 The CRS of the data, as a WKT2 string conforming to ISO 19162:2019 ([OGC 18-010r11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf)) or ISO 19162:2015 ([OGC 12-063r5](https://docs.ogc.org/is/12-063r5/12-063r5.html)).
 
-Writers SHOULD use ISO 19162:2019. Readers SHOULD accept both revisions. A WKT1 string MUST NOT be used.
+Writers SHOULD use ISO 19162:2019. Readers SHOULD accept both revisions. A WKT1 string MUST NOT be used. The root keyword of the string MUST be a CRS keyword, such as `GEOGCRS`, `PROJCRS` or `COMPOUNDCRS`.
 
-This field SHOULD be omitted in the following cases:
-
-- The data does not have a CRS, such as in the case of non-rectified imagery with Ground Control Points.
-- A CRS exists, but there is no valid WKT2 string for it.
+This field SHOULD be omitted when there is no valid WKT2 string for the CRS.
 
 #### proj:projjson
 
@@ -138,11 +136,9 @@ PROJJSON CRS representation
 
 The CRS of the data, as a [PROJJSON](https://proj.org/en/stable/specifications/projjson.html) object,
 see the [JSON Schema](https://proj.org/schemas/v0.7/projjson.schema.json) for details.
+The object MUST be a CRS, not another PROJJSON object such as a datum or an ellipsoid.
 
-This field SHOULD be omitted in the following cases:
-
-- The data does not have a CRS, such as in the case of non-rectified imagery with Ground Control Points.
-- A CRS exists, but there is no valid PROJJSON for it.
+This field SHOULD be omitted when there is no valid PROJJSON object for the CRS.
 
 ## Versioning and Compatibility
 
@@ -157,6 +153,10 @@ From `v1.0`, the convention follows the compatibility rules of [Semantic Version
 - A tag is never moved. There is no patch number, so a correction to the text that changes no requirement is published as a new minor version.
 
 The schema of each `v1.x` version accepts the `schema_url` and `spec_url` of that version and of each earlier `v1.x` version. It does not accept the URLs of a later version, of `v0.x`, or of another major version.
+
+### Schema Validation
+
+The JSON Schema checks the structure of the metadata, not full conformance to this convention. For example, it does not check that a CRS definition is complete and correct, that multiple representations describe the same CRS, or how a CRS applies from a group to its arrays.
 
 ### Compatibility Guarantees
 
@@ -173,7 +173,7 @@ guidance promotes interoperability across different software environments.
 
 ### For writers
 
-- SHOULD always include `proj:wkt2`, as it is a self-contained, lossless CRS representation that requires
+- SHOULD include `proj:wkt2`, as it is a self-contained, lossless CRS representation that requires
   no external database for resolution and is widely supported.
 - MAY include `proj:code` alongside `proj:wkt2` when a well-known CRS identifier exists, to aid human
   readability and to support readers that can resolve codes efficiently from a local database. Note that
@@ -185,7 +185,7 @@ guidance promotes interoperability across different software environments.
 
 ### For readers
 
-- When multiple representations are present, readers may choose whichever representation best suits their
+- When multiple representations are present, readers MAY choose whichever representation best suits their
   environment (e.g., `proj:code` for efficiency when a local CRS database is available; `proj:wkt2` or
   `proj:projjson` for self-contained resolution without an external database).
 - Readers are not required to validate consistency across representations. Writers bear responsibility
@@ -268,6 +268,7 @@ See the following examples for different CRS representations:
 - [examples/epsg3857.json](examples/epsg3857.json) - Web Mercator CRS, defined with a CRS identifier
 - [examples/epsg26711.json](examples/epsg26711.json) - UTM CRS, defined with a CRS identifier
 - [examples/wkt2.json](examples/wkt2.json) - CRS defined using WKT2 format
+- [examples/projjson.json](examples/projjson.json) - UTM CRS, defined with WKT2 and PROJJSON
 
 ### Composability with Multiscales and Spatial
 
