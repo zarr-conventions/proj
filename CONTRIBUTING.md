@@ -14,6 +14,7 @@ Maintainers: @emmanuelmathot, @maxrjones
 | `schema.json` | JSON Schema (Draft-07) for the convention's attributes. |
 | `examples/` | Example `zarr_conventions` metadata, all of which must validate. |
 | `validate.js` | AJV-based validator: `node validate.js <schema.json> <data.json>`. |
+| `check-examples.js` | Validates each example against every schema that it declares in `zarr_conventions`. |
 | `tests/invalid/` | Documents that must fail validation. |
 | `test.js` | Validates every file in `examples/` against `schema.json`, checks that every file in `tests/invalid/` fails, and checks that no schema constraint is next to a `$ref` (draft-07 ignores it). |
 
@@ -23,7 +24,7 @@ This repo uses [pnpm](https://pnpm.io). Install dependencies and validate the ex
 
 ```bash
 pnpm install
-pnpm test        # validates schema.json against every example
+pnpm test        # validates every example against its schemas
 ```
 
 `pnpm install` also wires up a [husky](https://typicode.github.io/husky/) pre-commit
@@ -53,7 +54,7 @@ Two framework invariants every change must respect:
   means a different convention.
 
 See the [Versioning and Compatibility](README.md#versioning-and-compatibility)
-section of the README for the pre-stability policy.
+section of the README for the versioning policy.
 
 ## Releasing a version
 
