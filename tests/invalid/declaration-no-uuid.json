@@ -1,0 +1,34 @@
+{
+  "zarr_format": 3,
+  "node_type": "array",
+  "attributes": {
+    "zarr_conventions": [
+      {
+        "schema_url": "https://zarr-conventions.github.io/proj/v1.0/schema.json",
+        "spec_url": "https://zarr-conventions.github.io/proj/v1.0/",
+        "name": "proj",
+        "description": "Coordinate reference system information for geospatial data"
+      },
+      {
+        "schema_url": "https://zarr-conventions.github.io/spatial/v1.0/schema.json",
+        "spec_url": "https://zarr-conventions.github.io/spatial/v1.0/",
+        "uuid": "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4",
+        "name": "spatial",
+        "description": "Spatial coordinate information"
+      }
+    ],
+    "proj:code": "EPSG:26711",
+    "spatial:dimensions": [
+      "Y",
+      "X"
+    ],
+    "spatial:transform": [
+      60.0,
+      0.0,
+      440720.0,
+      0.0,
+      -60.0,
+      3750120.0
+    ]
+  }
+}

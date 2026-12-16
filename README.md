@@ -1,10 +1,10 @@
-# Geospatial Projection Attribute Extension for Zarr
+# Geospatial CRS Convention for Zarr (proj)
 
 - **UUID**: f17cb550-5864-4468-aeb7-f3180cfb622f
 - **Name**: proj
 - **Namespace**: `proj:`
-- **Schema URL**: <https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v1.0/schema.json>
-- **Spec URL**: <https://github.com/zarr-conventions/proj/blob/v1.0/README.md>
+- **Schema URL**: <https://zarr-conventions.github.io/proj/v1.0/schema.json>
+- **Spec URL**: <https://zarr-conventions.github.io/proj/v1.0/>
 - **Extension Maturity Classification**: Candidate
 - **Owner**: @emmanuelmathot, @maxrjones
 
@@ -21,7 +21,7 @@ This convention focuses solely on CRS definitions. For spatial coordinate inform
 
 - Examples:
     - [EPSG:26711](examples/epsg26711.json)
-    - [EPSG:3857](examples/epsg3587.json)
+    - [EPSG:3857](examples/epsg3857.json)
     - [wkt2](examples/wkt2.json)
     - [composition with multiscales](examples/multiscales.json)
 
@@ -39,7 +39,7 @@ The `proj` convention follows a simple group-to-array inheritance model:
 ### Inheritance Rules
 
 1. **Group-level definition** (recommended): When `proj` convention is defined at the group level, it applies to all arrays that are direct children of that group. It does not apply to groups or arrays deeper in the hierarchy (e.g., grandchildren).
-2. **Array-level override**: An array can override the group's `proj` convention with its own CRS definition.
+2. **Array-level override**: An array can override the group's `proj` convention with its own CRS definition. The three properties `proj:code`, `proj:wkt2` and `proj:projjson` are one CRS definition: if an array has one or more of them, none of these properties of its parent group applies to the array.
 
 ## Convention Registration
 
@@ -49,8 +49,8 @@ The convention must be registered in `zarr_conventions`:
 {
   "zarr_conventions": [
     {
-      "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v1.0/schema.json",
-      "spec_url": "https://github.com/zarr-conventions/proj/blob/v1.0/README.md",
+      "schema_url": "https://zarr-conventions.github.io/proj/v1.0/schema.json",
+      "spec_url": "https://zarr-conventions.github.io/proj/v1.0/",
       "uuid": "f17cb550-5864-4468-aeb7-f3180cfb622f",
       "name": "proj",
       "description": "Coordinate reference system information for geospatial data"
@@ -58,6 +58,8 @@ The convention must be registered in `zarr_conventions`:
   ]
 }
 ```
+
+The [Zarr Conventions Specification](https://github.com/zarr-conventions/zarr-conventions-spec) defines the Convention Metadata Object and how a reader identifies the convention.
 
 ## Applicable To
 
@@ -90,7 +92,7 @@ Additional properties are allowed.
 CRS identifier in the form authority:code (e.g., EPSG:4326)
 
 * **Type**: `string`
-* **Required**: No
+* **Required**: Conditional (see [Properties](#properties))
 * **Pattern**: `^[^:]+:[^:]+$`
 
 A CRS identifier is a string in the form "authority:code", e.g., "EPSG:4326" or "IAU_2015:30100", as used by
@@ -109,16 +111,18 @@ codes that software is likely to support, are listed in the following table.
 The `proj:code` field SHOULD be omitted in the following cases:
 
 - The data does not have a CRS, such as in the case of non-rectified imagery with Ground Control Points.
-- A CRS exists, but there is no valid authority code for it. In this case, the CRS should be provided in `proj:wkt2` and/or `proj:projjson`.
+- A CRS exists, but there is no valid CRS identifier for it. In this case, the CRS should be provided in `proj:wkt2` and/or `proj:projjson`.
 
 #### proj:wkt2
 
 WKT2 (ISO 19162) CRS representation
 
 * **Type**: `string`
-* **Required**: No
+* **Required**: Conditional (see [Properties](#properties))
 
-The CRS of the data, as a [WKT2](http://docs.opengeospatial.org/is/12-063r5/12-063r5.html) string.
+The CRS of the data, as a WKT2 string conforming to ISO 19162:2019 ([OGC 18-010r11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf)) or ISO 19162:2015 ([OGC 12-063r5](https://docs.ogc.org/is/12-063r5/12-063r5.html)).
+
+Writers SHOULD use ISO 19162:2019. Readers SHOULD accept both revisions. A WKT1 string MUST NOT be used.
 
 This field SHOULD be omitted in the following cases:
 
@@ -130,7 +134,7 @@ This field SHOULD be omitted in the following cases:
 PROJJSON CRS representation
 
 * **Type**: `object`
-* **Required**: No
+* **Required**: Conditional (see [Properties](#properties))
 
 The CRS of the data, as a [PROJJSON](https://proj.org/en/stable/specifications/projjson.html) object,
 see the [JSON Schema](https://proj.org/schemas/v0.7/projjson.schema.json) for details.
@@ -139,6 +143,28 @@ This field SHOULD be omitted in the following cases:
 
 - The data does not have a CRS, such as in the case of non-rectified imagery with Ground Control Points.
 - A CRS exists, but there is no valid PROJJSON for it.
+
+## Versioning and Compatibility
+
+This convention is identified by its permanent UUID (`f17cb550-5864-4468-aeb7-f3180cfb622f`). The UUID MUST NOT change across versions.
+
+From `v1.0`, the convention follows the compatibility rules of [Semantic Versioning](https://semver.org/), using only a major and a minor number. The `v0.x` versions were pre-stable. The version is the tag in the `schema_url` (for example, `v1.0`), which is required. The `spec_url` is optional; when it is present, its tag MUST agree with the tag in the `schema_url`. The convention does not define a separate `version` attribute. This means:
+
+- A minor version (for example, `v1.0` to `v1.1`) only adds optional properties, or permitted values for existing properties. Data that is valid for `v1.0` stays valid, with the same meaning, for each later `v1.x` version.
+- Attribute names that start with `proj:` are reserved for this convention. Writers MUST NOT use a `proj:` name that this convention does not define, so that a later minor version can define it.
+- Forward compatibility is not guaranteed: data that declares `v1.1` does not validate against the `v1.0` schema, and a reader written for `v1.0` may not understand a property or value that `v1.1` adds.
+- A change that makes valid data invalid, or that changes its meaning, needs a new major version.
+- A tag is never moved. There is no patch number, so a correction to the text that changes no requirement is published as a new minor version.
+
+The schema of each `v1.x` version accepts the `schema_url` and `spec_url` of that version and of each earlier `v1.x` version. It does not accept the URLs of a later version, of `v0.x`, or of another major version.
+
+### Compatibility Guarantees
+
+Per the Zarr Conventions Framework, this convention is safely ignorable: it changes only how data is *interpreted*, never how it is encoded or stored.
+
+- An implementation that does not recognize this convention (by its UUID), or that encounters a newer version of it, MUST still be able to read the underlying Zarr arrays correctly.
+- Implementations SHOULD gracefully handle unknown optional fields rather than failing, so that additive changes do not break existing readers.
+- A reader that finds a value that it does not recognize for a `proj:` property SHOULD treat that property as unreadable and report it, rather than guess its meaning.
 
 ## Recommendations
 
@@ -149,9 +175,9 @@ guidance promotes interoperability across different software environments.
 
 - SHOULD always include `proj:wkt2`, as it is a self-contained, lossless CRS representation that requires
   no external database for resolution and is widely supported.
-- MAY include `proj:code` alongside `proj:wkt2` when a well-known authority code exists, to aid human
+- MAY include `proj:code` alongside `proj:wkt2` when a well-known CRS identifier exists, to aid human
   readability and to support readers that can resolve codes efficiently from a local database. Note that
-  resolving an authority code may require a network request or a local PROJ database, so it SHOULD NOT be
+  resolving a CRS identifier may require a network request or a local PROJ database, so it SHOULD NOT be
   the only representation provided.
 - MAY additionally include `proj:projjson` for JSON-native consumers.
 - When multiple representations are provided, writers are responsible for ensuring that all
@@ -169,6 +195,26 @@ guidance promotes interoperability across different software environments.
   writer's side. Readers SHOULD 
   surface the inconsistency and advise users to report it to the data provider.
 
+## Axis order
+
+Other conventions use coordinates with the names `x` and `y` together with the CRS of this convention, for example `spatial:transform` and `spatial:bbox` of the [`spatial` convention](https://github.com/zarr-conventions/spatial). The relation between `x`, `y` and the axes of the CRS is the traditional GIS order:
+
+- When the first axis of the CRS is a latitude or a northing and the second axis is a longitude or an easting, `x` is the second axis and `y` is the first axis.
+- In all other cases, `x` is the first axis and `y` is the second axis, in the order in which the CRS definition lists them.
+
+The direction and the unit of each axis are those of the CRS definition.
+
+This is the mapping that GDAL applies with `OAMS_TRADITIONAL_GIS_ORDER` ([GDAL RFC 73](https://gdal.org/en/stable/development/rfc/rfc73_proj6_wkt2_srsbarn.html)) and that PROJ applies with `proj_normalize_for_visualization` (pyproj `always_xy=True`).
+
+| CRS | Axes in the CRS definition | `x` | `y` |
+| --- | --- | --- | --- |
+| `EPSG:4326` | latitude, longitude | longitude | latitude |
+| `EPSG:32633` | easting, northing | easting | northing |
+| `EPSG:3035` | northing, easting | easting | northing |
+| `EPSG:32661` | northing, easting (polar) | easting | northing |
+| `EPSG:3413` | easting, northing (polar) | easting | northing |
+| `EPSG:2065` | southing, westing | southing | westing |
+
 ## Examples
 
 ### Basic Usage
@@ -179,18 +225,19 @@ The `proj` convention defines only the coordinate reference system. For complete
 {
   "zarr_format": 3,
   "node_type": "array",
+  "dimension_names": ["Y", "X"],
   "attributes": {
     "zarr_conventions": [
       {
-        "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v1.0/schema.json",
-        "spec_url": "https://github.com/zarr-conventions/proj/blob/v1.0/README.md",
+        "schema_url": "https://zarr-conventions.github.io/proj/v1.0/schema.json",
+        "spec_url": "https://zarr-conventions.github.io/proj/v1.0/",
         "uuid": "f17cb550-5864-4468-aeb7-f3180cfb622f",
         "name": "proj",
         "description": "Coordinate reference system information for geospatial data"
       },
       {
-        "schema_url": "https://raw.githubusercontent.com/zarr-conventions/spatial/refs/tags/v1.0/schema.json",
-        "spec_url": "https://github.com/zarr-conventions/spatial/blob/v1.0/README.md",
+        "schema_url": "https://zarr-conventions.github.io/spatial/v1.0/schema.json",
+        "spec_url": "https://zarr-conventions.github.io/spatial/v1.0/",
         "uuid": "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4",
         "name": "spatial",
         "description": "Spatial coordinate information"
@@ -216,15 +263,15 @@ The `proj` convention defines only the coordinate reference system. For complete
 }
 ```
 
-See the following examples for different CRS specifications:
+See the following examples for different CRS representations:
 
-- [examples/epsg3587.json](examples/epsg3587.json) - Web Mercator projection with EPSG code
-- [examples/epsg26711.json](examples/epsg26711.json) - UTM projection
+- [examples/epsg3857.json](examples/epsg3857.json) - Web Mercator CRS, defined with a CRS identifier
+- [examples/epsg26711.json](examples/epsg26711.json) - UTM CRS, defined with a CRS identifier
 - [examples/wkt2.json](examples/wkt2.json) - CRS defined using WKT2 format
 
 ### Composability with Multiscales and Spatial
 
-The `proj` convention can be composed with both `multiscales` and `spatial` conventions. The CRS is typically defined once at the group level, while spatial coordinate properties vary per resolution level.
+The `proj` convention can be composed with both `multiscales` and `spatial` conventions. When the resolution levels are arrays, the CRS is defined once at the group level, while spatial coordinate properties vary per resolution level. When the resolution levels are groups, each level group declares `proj` again for its own arrays (see [Inheritance Model](#inheritance-model)).
 
 **Important:** When `spatial:transform` is present at a resolution level, it represents the **complete affine transformation** for that level. The multiscales `scale` and `translation` properties are used for **array resampling relationships** between levels, not for geospatial coordinate transformations. `spatial:transform` should be treated as the authoritative geospatial transformation, independent of the multiscales resampling parameters.
 
@@ -232,62 +279,66 @@ Example:
 
 ```json
 {
-  "zarr_conventions": [
-    {
-      "schema_url": "https://raw.githubusercontent.com/zarr-conventions/multiscales/refs/tags/v1.0/schema.json",
-      "spec_url": "https://github.com/zarr-conventions/multiscales/blob/v1.0/README.md",
-      "uuid": "d35379db-88df-4056-af3a-620245f8e347",
-      "name": "multiscales",
-      "description": "Multiscale layout of zarr datasets"
-    },
-    {
-      "schema_url": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v1.0/schema.json",
-      "spec_url": "https://github.com/zarr-conventions/proj/blob/v1.0/README.md",
-      "uuid": "f17cb550-5864-4468-aeb7-f3180cfb622f",
-      "name": "proj",
-      "description": "Coordinate reference system information for geospatial data"
-    },
-    {
-      "schema_url": "https://raw.githubusercontent.com/zarr-conventions/spatial/refs/tags/v1.0/schema.json",
-      "spec_url": "https://github.com/zarr-conventions/spatial/blob/v1.0/README.md",
-      "uuid": "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4",
-      "name": "spatial",
-      "description": "Spatial coordinate information"
-    }
-  ],
-  "multiscales": {
-    "layout": [
-      {
-        "asset": "r10m",
-        "transform": {
-          "scale": [1.0, 1.0],
-          "translation": [0.0, 0.0]
+  "zarr_format": 3,
+  "node_type": "group",
+  "attributes": {
+      "zarr_conventions": [
+        {
+          "schema_url": "https://zarr-conventions.github.io/multiscales/v1.0/schema.json",
+          "spec_url": "https://zarr-conventions.github.io/multiscales/v1.0/",
+          "uuid": "d35379db-88df-4056-af3a-620245f8e347",
+          "name": "multiscales",
+          "description": "Multiscale layout of zarr datasets"
         },
-        "spatial:shape": [1200, 1200],
-        "spatial:transform": [10.0, 0.0, 500000.0, 0.0, -10.0, 5000000.0]
+        {
+          "schema_url": "https://zarr-conventions.github.io/proj/v1.0/schema.json",
+          "spec_url": "https://zarr-conventions.github.io/proj/v1.0/",
+          "uuid": "f17cb550-5864-4468-aeb7-f3180cfb622f",
+          "name": "proj",
+          "description": "Coordinate reference system information for geospatial data"
+        },
+        {
+          "schema_url": "https://zarr-conventions.github.io/spatial/v1.0/schema.json",
+          "spec_url": "https://zarr-conventions.github.io/spatial/v1.0/",
+          "uuid": "689b58e2-cf7b-45e0-9fff-9cfc0883d6b4",
+          "name": "spatial",
+          "description": "Spatial coordinate information"
+        }
+      ],
+      "multiscales": {
+        "layout": [
+          {
+            "asset": "r10m",
+            "transform": {
+              "scale": [1.0, 1.0],
+              "translation": [0.0, 0.0]
+            },
+            "spatial:shape": [1200, 1200],
+            "spatial:transform": [10.0, 0.0, 500000.0, 0.0, -10.0, 5000000.0]
+          },
+          {
+            "asset": "r20m",
+            "derived_from": "r10m",
+            "transform": {
+              "scale": [2.0, 2.0],
+              "translation": [0.0, 0.0]
+            },
+            "spatial:shape": [600, 600],
+            "spatial:transform": [20.0, 0.0, 500000.0, 0.0, -20.0, 5000000.0]
+          }
+        ]
       },
-      {
-        "asset": "r20m",
-        "derived_from": "r10m",
-        "transform": {
-          "scale": [2.0, 2.0],
-          "translation": [0.0, 0.0]
-        },
-        "spatial:shape": [600, 600],
-        "spatial:transform": [20.0, 0.0, 500000.0, 0.0, -20.0, 5000000.0]
-      }
-    ]
-  },
-  "proj:code": "EPSG:32633",
-  "spatial:dimensions": ["Y", "X"],
-  "spatial:bbox": [500000.0, 4900000.0, 600000.0, 5000000.0]
+      "proj:code": "EPSG:32633",
+      "spatial:dimensions": ["Y", "X"],
+      "spatial:bbox": [500000.0, 4988000.0, 512000.0, 5000000.0]
+  }
 }
 ```
 
 In this example:
 
-- The group-level `proj:code` defines the CRS for all resolution levels
-- The group-level `spatial:dimensions` and `spatial:bbox` apply to all resolution levels
+- The group-level `proj:code`, `spatial:dimensions` and `spatial:bbox` apply to the arrays that are direct children of this group. When the layout assets are arrays, these are the resolution levels
+- When the layout assets are groups, the arrays are not direct children of this group. Each of these groups then declares `proj` and `spatial` again for its own arrays
 - Each layout item has its own `spatial:shape` and `spatial:transform` specific to that resolution
 - The multiscales convention defines the relative transformations between levels via the `transform` object
 - This separation keeps CRS information (`proj`) independent from spatial coordinate information (`spatial`)
@@ -300,9 +351,9 @@ See [examples/multiscales.json](examples/multiscales.json) for a complete compos
 
 As explained in the [rasterio documentation](https://rasterio.readthedocs.io/): "There are two parts to the georeferencing of raster datasets: the definition of the local, regional, or global system in which a raster's pixels are located; and the parameters by which pixel coordinates are transformed into coordinates in that system."
 
-This fundamental distinction motivated the design decision ([zarr-conventions issue #9](https://github.com/zarr-conventions/zarr-conventions/issues/9)) to separate these concerns into two conventions:
+This fundamental distinction motivated the design decision ([proj issue #9](https://github.com/zarr-conventions/proj/issues/9)) to separate these concerns into two conventions:
 
-1. **`proj`** - Defines the coordinate reference system (CRS): the "local, regional, or global system" using EPSG codes, WKT2, or PROJJSON
+1. **`proj`** - Defines the coordinate reference system (CRS): the "local, regional, or global system" using a CRS identifier, WKT2, or PROJJSON
 2. **`spatial`** - Defines the coordinate transformation: the "parameters by which pixel coordinates are transformed" including transform matrices, bounding boxes, and dimension mappings
 
 This separation provides several benefits:
@@ -329,7 +380,7 @@ This pattern is especially valuable for satellite imagery, climate models, and o
 Limiting inheritance to direct children keeps the convention simple and predictable:
 
 1. **Clear scope**: Users can immediately understand which arrays inherit CRS metadata by looking at the group's direct children
-2. **Avoid ambiguity**: Multi-level inheritance would require complex rules for handling intermediate groups that may or may not define their own projections
+2. **Avoid ambiguity**: Multi-level inheritance would require complex rules for handling intermediate groups that may or may not define their own CRS
 3. **Explicit organization**: Zarr hierarchies can be arbitrarily deep; limiting inheritance to one level encourages intentional data organization
 4. **Implementation simplicity**: Parsers only need to check one level up, not traverse the entire hierarchy
 
@@ -341,26 +392,11 @@ If nested groups need the same CRS, users can either:
 
 Array-level overrides provide necessary flexibility for real-world use cases:
 
-1. **Mixed projections**: An array might be reprojected to a different CRS than the group default
+1. **Mixed CRSs**: An array might be reprojected to a different CRS than the group default
 2. **Legacy data migration**: When importing data, some arrays might have unique CRS definitions that need preservation
-3. **Specialized processing**: Some arrays may require different CRS representations (e.g., using WKT2 instead of EPSG code)
+3. **Specialized processing**: Some arrays may require different CRS representations (e.g., using WKT2 instead of a CRS identifier)
 
 Without override capability, users would be forced to create separate groups for each CRS variation, leading to unnecessarily fragmented hierarchies.
-
-## Versioning and Compatibility
-
-This convention is identified by its permanent UUID (`f17cb550-5864-4468-aeb7-f3180cfb622f`). The UUID MUST NOT change across versions; a different UUID denotes a different convention, not a new version.
-
-The convention is versioned in this repository and tagged according to its maturity in the [Zarr Conventions Framework](https://github.com/zarr-conventions/.github/blob/main/profile/README.md), following the proposed GeoZarr versioning policy ([geozarr-spec#139](https://github.com/zarr-developers/geozarr-spec/pull/139)). The `v0.x` releases were pre-stable. `v1.0` is the first stable release.
-
-A specific version is expressed by the tag in this convention's `schema_url` and `spec_url` (for example, `v1.0`); the convention does not define a separate `version` attribute. Whether versions after `v1` follow Semantic Versioning, integer versions, or another scheme is deferred (see [geozarr-spec#102](https://github.com/zarr-developers/geozarr-spec/issues/102) and [zarr-conventions-spec#29](https://github.com/zarr-conventions/zarr-conventions-spec/issues/29)) and is not prescribed here.
-
-### Compatibility Guarantees
-
-Per the Zarr Conventions Framework, this convention is safely ignorable: it changes only how data is *interpreted*, never how it is encoded or stored.
-
-- An implementation that does not recognize this convention (by UUID or schema URL), or that encounters a newer version of it, MUST still be able to read the underlying Zarr arrays correctly.
-- Implementations SHOULD gracefully handle unknown optional fields rather than failing, so that additive changes do not break existing readers.
 
 ## Acknowledgements
 
