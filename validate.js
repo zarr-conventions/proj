@@ -14,7 +14,7 @@
  *   0  document is valid
  *   1  invalid arguments, or the document failed validation
  *
- * Run `npm test` to validate every file in examples/ at once.
+ * Run `pnpm test` to validate every file in examples/ at once.
  */
 import Ajv from 'ajv';
 import fs from 'fs';

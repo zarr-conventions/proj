@@ -9,7 +9,7 @@
  * it can gate CI).
  *
  * Usage:
- *   node test.js      (or: npm test)
+ *   node test.js      (or: pnpm test)
  */
 import { readdir, readFile } from 'fs/promises';
 import { join, extname } from 'path';
