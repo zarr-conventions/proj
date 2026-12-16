@@ -78,12 +78,20 @@
         },
         "proj:wkt2": {
           "type": "string",
-          "description": "WKT2 CRS representation (ISO 19162:2019 or ISO 19162:2015)"
+          "description": "WKT2 CRS representation (ISO 19162:2019 or ISO 19162:2015). The pattern requires a root keyword that ends in CRS, which excludes WKT1.",
+          "pattern": "^\\s*[A-Za-z]*[Cc][Rr][Ss]\\s*[\\[(]"
         },
         "proj:projjson": {
-          "$ref": "https://proj.org/schemas/v0.7/projjson.schema.json",
+          "$ref": "https://proj.org/schemas/v0.7/projjson.schema.json#/definitions/crs",
           "description": "PROJJSON CRS representation, following the PROJJSON specification"
         }
+      },
+      "propertyNames": {
+        "description": "Names that start with 'proj:' are reserved for this convention.",
+        "anyOf": [
+          { "enum": ["proj:code", "proj:wkt2", "proj:projjson"] },
+          { "not": { "pattern": "^proj:" } }
+        ]
       },
       "anyOf": [
         {
