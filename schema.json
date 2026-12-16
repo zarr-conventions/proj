@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/zarr-conventions/proj/refs/tags/v0.1/schema.json",
-  "title": "Geospatial Projection Convention (proj)",
-  "description": "Schema for geospatial coordinate reference system information in Zarr. Properties use the 'proj:' namespace prefix.",
+  "title": "Geospatial CRS Convention for Zarr (proj)",
+  "description": "Schema for geospatial coordinate reference system (CRS) information in Zarr. Properties use the 'proj:' namespace prefix.",
   "type": "object",
   "properties": {
     "zarr_format": {
@@ -35,7 +35,7 @@
   "$defs": {
     "conventionMetadata": {
       "type": "object",
-      "description": "Geospatial projection convention metadata object for use in zarr_conventions array",
+      "description": "Convention metadata object of the proj convention, for use in zarr_conventions array",
       "properties": {
         "schema_url": {
           "type": "string",
@@ -68,12 +68,12 @@
     },
     "projAttributes": {
       "type": "object",
-      "description": "Geospatial projection properties using proj: key prefix. For spatial coordinate information (bbox, transform, shape, dimensions), compose with the spatial: convention.",
+      "description": "CRS properties using the 'proj:' namespace prefix. For spatial coordinate information (bbox, transform, shape, dimensions), compose with the spatial convention.",
       "properties": {
         "zarr_conventions": true,
         "proj:code": {
           "type": "string",
-          "description": "CRS authority:code identifier (e.g., EPSG:4326, EPSG:32633)",
+          "description": "CRS identifier in the form authority:code (e.g., EPSG:4326, EPSG:32633)",
           "pattern": "^[^:]+:[^:]+$"
         },
         "proj:wkt2": {
@@ -82,7 +82,7 @@
         },
         "proj:projjson": {
           "$ref": "https://proj.org/schemas/v0.7/projjson.schema.json",
-          "description": "PROJJSON CRS representation following PROJ specification"
+          "description": "PROJJSON CRS representation, following the PROJJSON specification"
         }
       },
       "anyOf": [
