@@ -25,7 +25,7 @@ const dataPath = process.argv[3];
 
 if (!schemaPath || !dataPath) {
   console.error('Usage: node validate.js <schema.json> <data.json>');
-  console.error('Example: node validate.js schema.json examples/epsg3587.json');
+  console.error('Example: node validate.js schema.json examples/epsg3857.json');
   process.exit(1);
 }
 
